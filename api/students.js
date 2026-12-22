@@ -2,6 +2,7 @@ import { sql } from './_lib/db.js'
 import { requireAuth } from './_lib/auth.js'
 
 // Lista de alunos, visível apenas para quem tem role = 'personal'.
+// Inclui o próprio personal, para ele poder prescrever treino para si mesmo.
 export default async function handler(req, res) {
   try {
     const userId = requireAuth(req)
@@ -13,7 +14,9 @@ export default async function handler(req, res) {
     }
 
     const alunos = await sql`
-      select id, nome, email from users where role = 'aluno' order by nome`
+      select id, nome, email from users
+      where role = 'aluno' or id = ${userId}
+      order by nome`
     return res.status(200).json(alunos)
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message || 'Erro interno' })
